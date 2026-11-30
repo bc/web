@@ -1,0 +1,36 @@
+name: Collect RSS Feeds
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Run RSS collector
+        run: uv run scripts/collect.py
+
+      - name: Commit and push updated SQLite DB
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/feeds.db
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(rss): update feeds.db ($(date -u +'%Y-%m-%d'))"
+            git push
+          else
+            echo "No new posts found."
+          fi
